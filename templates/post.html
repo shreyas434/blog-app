@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} — Folio{% endblock %}
+{% block breadcrumb %}/ post:{{ post.id }}{% endblock %}
+
+{% block nav_right %}
+<a href="/" class="btn btn-ghost">← Back to feed</a>
+<button class="btn btn-primary" onclick="document.getElementById('create-modal').classList.add('open')">+ New Post</button>
+{% endblock %}
+
+{% block body %}
+{% set ac = avatar_colors.get(post.user_id, '#888') %}
+{% set cc = cat_colors.get(post.category, '#888') %}
+<main style="max-width:720px">
+
+  <!-- POST BODY -->
+  <div class="post-detail">
+    <div class="row" style="gap:8px">
+      <span class="badge" style="background:{{ cc }}22;color:{{ cc }};border:1px solid {{ cc }}55">{{ post.category }}</span>
+      <span style="color:#444;font-family:var(--font-mono);font-size:12px;margin-left:auto">POST ID: {{ post.id }}</span>
+    </div>
+    <h1>{{ post.title }}</h1>
+    <div class="author-row">
+      <div class="avatar avatar-lg" style="background:{{ ac }}">{{ post.author[:2].upper() }}</div>
+      <div>
+        <div class="author-name">{{ post.author }}</div>
+        <div class="author-meta">USER ID: {{ post.user_id }} · {{ post.created_at | fmtdt }}</div>
+      </div>
+      <div class="detail-actions">
+        <span class="likes">♥ {{ post.likes }}</span>
+        <form action="/posts/{{ post.id }}/delete" method="POST" onsubmit="return confirm('Delete this post and all comments?')">
+          <button type="submit" class="btn btn-danger">Delete Post</button>
+        </form>
+      </div>
+    </div>
+    <p class="post-body">{{ post.body }}</p>
+  </div>
+
+  <!-- COMMENTS -->
+  <div class="comments-section">
+    <h3>Comments <span>({{ comments|length }})</span></h3>
+
+    {% if comments %}
+    {% for c in comments %}
+    {% set ca = avatar_colors.get(c.user_id, '#888') %}
+    <div class="comment">
+      <div class="avatar" style="background:{{ ca }}">{{ c.author[:2].upper() }}</div>
+      <div style="flex:1">
+        <div class="row" style="gap:8px">
+          <span class="comment-author">{{ c.author }}</span>
+          <span class="comment-uid">{{ c.user_id }}</span>
+          <span class="comment-date">{{ c.created_at | fmtdt }}</span>
+        </div>
+        <p class="comment-text">{{ c.text }}</p>
+      </div>
+      <form action="/comments/{{ c.id }}/delete" method="POST">
+        <button type="submit" class="comment-delete" title="Delete comment">✕</button>
+      </form>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p style="color:#444;font-size:14px">No comments yet. Be the first!</p>
+    {% endif %}
+
+    <!-- ADD COMMENT -->
+    <div class="add-comment">
+      <h4>Add Comment</h4>
+      <form action="/posts/{{ post.id }}/comments/new" method="POST">
+        <div class="field">
+          <label>Author</label>
+          <select name="user_id" style="max-width:220px" required>
+            {% for u in users %}
+            <option value="{{ u.id }}">{{ u.name }} ({{ u.id }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="comment-row">
+          <input type="text" name="text" placeholder="Write a comment..." required>
+          <button type="submit" class="btn btn-primary" style="white-space:nowrap">Post</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+{% endblock %}

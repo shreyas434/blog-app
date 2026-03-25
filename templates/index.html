@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Folio — Feed{% endblock %}
+
+{% block body %}
+<main>
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat-card"><div class="stat-val">{{ stats.posts }}</div><div class="stat-label">Total Posts</div></div>
+    <div class="stat-card"><div class="stat-val">{{ stats.users }}</div><div class="stat-label">Authors</div></div>
+    <div class="stat-card"><div class="stat-val">{{ categories|length }}</div><div class="stat-label">Categories</div></div>
+    <div class="stat-card"><div class="stat-val">{{ stats.comments }}</div><div class="stat-label">Comments</div></div>
+  </div>
+
+  <!-- FILTERS -->
+  <form class="filters" method="GET" action="/">
+    <span class="filter-label">Filter</span>
+    <select name="category" onchange="this.form.submit()">
+      <option value="" {% if not filters.category %}selected{% endif %}>All Categories</option>
+      {% for c in categories %}
+      <option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <select name="user_id" onchange="this.form.submit()">
+      <option value="" {% if not filters.user_id %}selected{% endif %}>All Authors</option>
+      {% for u in users %}
+      <option value="{{ u.id }}" {% if filters.user_id == u.id %}selected{% endif %}>{{ u.name }} ({{ u.id }})</option>
+      {% endfor %}
+    </select>
+    <select name="sort" onchange="this.form.submit()">
+      <option value="newest" {% if filters.sort=='newest' %}selected{% endif %}>Newest First</option>
+      <option value="oldest" {% if filters.sort=='oldest' %}selected{% endif %}>Oldest First</option>
+      <option value="popular" {% if filters.sort=='popular' %}selected{% endif %}>Most Popular</option>
+    </select>
+    {% if filters.category or filters.user_id or filters.sort != 'newest' %}
+    <a href="/" class="btn btn-ghost" style="font-size:12px;padding:6px 12px">Reset</a>
+    {% endif %}
+    <span style="color:#333;font-family:var(--font-mono);font-size:12px;margin-left:auto">{{ posts|length }} results</span>
+  </form>
+
+  <!-- POST GRID -->
+  {% if posts %}
+  <div class="post-grid">
+    {% for p in posts %}
+    {% set ac = avatar_colors.get(p.user_id, '#888') %}
+    {% set cc = cat_colors.get(p.category, '#888') %}
+    <div class="card post-card">
+      <div class="row" style="gap:8px">
+        <span class="badge" style="background:{{ cc }}22;color:{{ cc }};border:1px solid {{ cc }}55">{{ p.category }}</span>
+        <span class="post-id">{{ p.id }}</span>
+      </div>
+      <a href="/post/{{ p.id }}" class="post-card-link">
+        <h3>{{ p.title }}</h3>
+        <p class="excerpt">{{ p.body }}</p>
+        <div class="meta">
+          <div class="avatar" style="background:{{ ac }}">{{ p.author[:2].upper() }}</div>
+          <span class="meta-author">{{ p.author }}</span>
+          <span class="meta-uid">{{ p.user_id }}</span>
+          <span class="meta-date">{{ p.created_at | fmtdt }}</span>
+          <span class="meta-likes">♥ {{ p.likes }}</span>
+        </div>
+      </a>
+      <form class="delete-form" action="/posts/{{ p.id }}/delete" method="POST"
+            onsubmit="return confirm('Delete this post?')">
+        <button type="submit" class="btn btn-danger">✕ Delete post</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">No posts match your filters.</div>
+  {% endif %}
+
+  <!-- API DOCS -->
+  <div class="api-docs">
+    <h3>REST API</h3>
+    <div class="endpoint"><span class="method get">GET</span> /api/posts?category=&user_id=&sort=newest|oldest|popular</div>
+    <div class="endpoint"><span class="method get">GET</span> /api/posts/&lt;post_id&gt;</div>
+    <div class="endpoint"><span class="method post">POST</span> /api/posts — body: {user_id, title, body, category}</div>
+    <div class="endpoint"><span class="method del">DEL</span> /api/posts/&lt;post_id&gt;</div>
+    <div class="endpoint"><span class="method get">GET</span> /api/posts/&lt;post_id&gt;/comments</div>
+    <div class="endpoint"><span class="method post">POST</span> /api/posts/&lt;post_id&gt;/comments — body: {user_id, text}</div>
+    <div class="endpoint"><span class="method del">DEL</span> /api/comments/&lt;comment_id&gt;</div>
+  </div>
+</main>
+{% endblock %}
